@@ -92,8 +92,13 @@ function buildHeaders(
 	return headers;
 }
 
+/** Refuses endpoints that would send the request, and the user's credentials, to another host. */
 function buildUrl(endpoint: string, params?: Record<string, string | number | undefined | null>): URL {
 	const url = new URL(endpoint, API_BASE_URL);
+	if (url.origin !== new URL(API_BASE_URL).origin) {
+		throw new Error(`Endpoint must be a path on ${API_BASE_URL}, e.g. "/v2/me/cards/"`);
+	}
+
 	if (params) {
 		for (const [key, value] of Object.entries(params)) {
 			if (value !== undefined && value !== null && value !== '') {
@@ -122,8 +127,8 @@ async function apiRequest(
 	endpoint: string,
 	options: RequestOptions = {},
 ): Promise<unknown> {
-	const accessToken = await getAccessToken(auth.refreshToken);
 	const url = buildUrl(endpoint, options.params);
+	const accessToken = await getAccessToken(auth.refreshToken);
 
 	const init: RequestInit = {
 		method: options.method ?? (options.json !== undefined || options.multipart !== undefined ? 'POST' : 'GET'),
